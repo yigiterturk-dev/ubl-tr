@@ -1,0 +1,47 @@
+{
+  "name": "ubl-tr",
+  "version": "0.1.0",
+  "description": "UBL-TR 1.2 e-Fatura / e-Arşiv XML üretici ve doğrulayıcı. Typed builder and validator for Turkish e-invoices, checked against GİB's own XSD and Schematron.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/fix-dts.mjs",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "examples": "node scripts/write-examples.ts conformance/out",
+    "codes": "node scripts/gen-codes.mjs",
+    "prepublishOnly": "npm test && npm run build"
+  },
+  "keywords": [
+    "e-fatura",
+    "e-arsiv",
+    "efatura",
+    "earsiv",
+    "ubl",
+    "ubl-tr",
+    "gib",
+    "invoice",
+    "turkey",
+    "e-invoice",
+    "kdv",
+    "tevkifat"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}
