@@ -5,7 +5,7 @@
 Fatura bilgisini nesne olarak verirsiniz. KDV, iskonto, tevkifat ve istisna hesabını paket yapar, GİB kurallarına göre kontrol eder ve entegratörünüze gönderilmeye hazır XML'i üretir. Örneklerdeki her fatura, CI'da **GİB'in kendi XSD ve Şematron dosyalarından** geçirilir.
 
 ```bash
-npm install ubl-tr
+npm install github:yigiterturk-dev/ubl-tr
 ```
 
 ```ts

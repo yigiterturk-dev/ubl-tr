@@ -23,7 +23,8 @@
     "typecheck": "tsc --noEmit",
     "examples": "node scripts/write-examples.ts conformance/out",
     "codes": "node scripts/gen-codes.mjs",
-    "prepublishOnly": "npm test && npm run build"
+    "prepublishOnly": "npm test && npm run build",
+    "prepare": "npm run build"
   },
   "keywords": [
     "e-fatura",
