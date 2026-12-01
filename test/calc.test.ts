@@ -50,3 +50,23 @@ test("fixed-amount discount", () => {
   assert.equal(t.taxExclusive, "87.50");
   assert.equal(t.vat, "17.50");
 });
+
+test("ÖTV (nispi) is added to the KDV base", () => {
+  const t = totals(scenarios["otv-arac"]);
+  assert.equal(t.taxExclusive, "1000000.00");
+  assert.equal(t.excise, "800000.00");
+  assert.equal(t.vat, "360000.00"); // %20 × (1.000.000 + 800.000)
+  assert.equal(t.taxInclusive, "2160000.00");
+  assert.equal(t.payable, "2160000.00");
+  assert.deepEqual(t.exciseBreakdown, [{ code: "9077", percent: "80", taxable: "1000000.00", amount: "800000.00" }]);
+  assert.deepEqual(t.vatBreakdown, [{ rate: "20", taxable: "1800000.00", amount: "360000.00" }]);
+});
+
+test("ÖTV (maktu) amount, mixed with a line without ÖTV", () => {
+  const t = totals(scenarios["otv-akaryakit"]);
+  assert.equal(t.taxExclusive, "2200.00");
+  assert.equal(t.excise, "1500.00");
+  assert.equal(t.vat, "740.00"); // %20 × (2000 + 1500) + %20 × 200
+  assert.equal(t.taxInclusive, "4440.00");
+  assert.deepEqual(t.exciseBreakdown, [{ code: "0071", taxable: "2000.00", amount: "1500.00" }]);
+});

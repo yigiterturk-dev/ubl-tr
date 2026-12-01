@@ -7,7 +7,7 @@ import {
   WITHHOLDING_CODES,
   WITHHOLDING_PERCENTS,
 } from "./codes.ts";
-import { withholdingPercent } from "./calc.ts";
+import { EXCISE_NAMES, withholdingPercent } from "./calc.ts";
 import { dec, fmt } from "./decimal.ts";
 import { istanbulParts } from "./time.ts";
 import type { InvoiceInput, Issue, Party } from "./types.ts";
@@ -129,6 +129,13 @@ export function validate(input: InvoiceInput): Issue[] {
       if (rate !== undefined && rate !== 0n) err(`${p}.exemption`, "İstisna kodu yalnız KDV oranı 0 olan satırda kullanılır.");
     } else if (rate === 0n && !ZERO_VAT_WITHOUT_CODE.includes(input.type)) {
       err(`${p}.exemption`, "KDV oranı 0 olan satırda istisna kodu ve açıklaması zorunlu.");
+    }
+    if (l.excise) {
+      if (!(l.excise.code in EXCISE_NAMES)) err(`${p}.excise.code`, `Geçersiz ÖTV kodu: ${l.excise.code} (${Object.keys(EXCISE_NAMES).join(", ")})`);
+      if ("percent" in l.excise) {
+        const e = num(`${p}.excise.percent`, l.excise.percent, { min: 0 });
+        if (e !== undefined && e > dec(1000)) err(`${p}.excise.percent`, "ÖTV oranı makul değil (yüzde olarak verin, ör. 25).");
+      } else num(`${p}.excise.amount`, l.excise.amount, { min: 0 });
     }
     if (l.withholding) {
       anyWithholding = true;

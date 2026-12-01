@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type Calc, calculate } from "./calc.ts";
+import { type Calc, EXCISE_NAMES, calculate } from "./calc.ts";
 import { type Dec, dec, fmt } from "./decimal.ts";
 import type { InvoiceInput, Issue, Party } from "./types.ts";
 import { validate } from "./validate.ts";
@@ -107,7 +107,12 @@ export function toXML(input: InvoiceInput): string {
               amt("cbc:Amount", l.discount),
               amt("cbc:BaseAmount", l.gross),
             ),
-          taxTotal({ vat: l.vat, vatGroups: [{ rate: l.vatRate, taxable: l.net, amount: l.vat, exemption: l.line.exemption }] }, amt),
+          taxTotal({
+            vat: l.vat,
+            excise: l.excise,
+            vatGroups: [{ rate: l.vatRate, taxable: l.net + l.excise, amount: l.vat, exemption: l.line.exemption }],
+            exciseGroups: l.line.excise ? [{ code: l.line.excise.code, percent: l.excisePercent, taxable: l.net, amount: l.excise }] : [],
+          }, amt),
           l.line.withholding &&
             withholdingTotal([{ code: l.line.withholding.code, percent: l.withholdingPercent!, taxable: l.vat, amount: l.withholding }], amt),
           el("cac:Item", null,
@@ -121,9 +126,17 @@ export function toXML(input: InvoiceInput): string {
   );
 }
 
-function taxTotal(c: Pick<Calc, "vat" | "vatGroups">, amt: (n: string, v: Dec) => string | undefined) {
+function taxTotal(c: Pick<Calc, "vat" | "vatGroups" | "excise" | "exciseGroups">, amt: (n: string, v: Dec) => string | undefined) {
   return el("cac:TaxTotal", null,
-    amt("cbc:TaxAmount", c.vat),
+    amt("cbc:TaxAmount", c.vat + c.excise),
+    c.exciseGroups.map((g) =>
+      el("cac:TaxSubtotal", null,
+        amt("cbc:TaxableAmount", g.taxable),
+        amt("cbc:TaxAmount", g.amount),
+        g.percent !== undefined && t("cbc:Percent", fmt(g.percent)),
+        el("cac:TaxCategory", null, el("cac:TaxScheme", null, t("cbc:Name", EXCISE_NAMES[g.code]), t("cbc:TaxTypeCode", g.code))),
+      ),
+    ),
     c.vatGroups.map((g) =>
       el("cac:TaxSubtotal", null,
         amt("cbc:TaxableAmount", g.taxable),

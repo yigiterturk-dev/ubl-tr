@@ -3,6 +3,8 @@ import type { INVOICE_TYPES, PROFILES } from "./codes.ts";
 export type Profile = (typeof PROFILES)[number];
 export type InvoiceType = (typeof INVOICE_TYPES)[number];
 export type Amount = number | string;
+/** ÖTV tax type codes: 0071 I. liste, 9077 II. liste, 0073 III. liste, 0074 IV. liste, 0075-0077 III-A/B/C. */
+export type ExciseCode = "0071" | "9077" | "0073" | "0074" | "0075" | "0076" | "0077";
 
 export interface Address {
   street?: string;
@@ -46,6 +48,11 @@ export interface Line {
   discount?: { percent: Amount; reason?: string } | { amount: Amount; reason?: string };
   /** Required when vatRate is 0: GİB exemption code and its wording, e.g. { code: "301", reason: "11/1-a Mal İhracatı" }. */
   exemption?: { code: string; reason: string };
+  /**
+   * ÖTV (special consumption tax). Give a percent (nispi, e.g. ÖTV II/IV) or the line's total
+   * amount (maktu, e.g. fuel per litre × quantity). ÖTV is added to the KDV base (KDVK m.24/c).
+   */
+  excise?: { code: ExciseCode; percent: Amount } | { code: ExciseCode; amount: Amount };
   /** Tevkifat. percent is filled from the code when GİB allows only one value. */
   withholding?: { code: string; percent?: Amount };
   /** Seller's item code (cac:SellersItemIdentification). */
@@ -86,6 +93,7 @@ export interface LineTotals {
   gross: string;
   discount: string;
   net: string;
+  excise: string;
   vat: string;
   withholding: string;
 }
@@ -99,6 +107,8 @@ export interface Totals {
   allowance: string;
   /** Matrah: lineExtension − allowance */
   taxExclusive: string;
+  /** Σ ÖTV */
+  excise: string;
   vat: string;
   taxInclusive: string;
   withholding: string;
@@ -106,6 +116,7 @@ export interface Totals {
   payable: string;
   vatBreakdown: { rate: string; taxable: string; amount: string; exemptionCode?: string }[];
   withholdingBreakdown: { code: string; percent: string; amount: string }[];
+  exciseBreakdown: { code: string; percent?: string; taxable: string; amount: string }[];
 }
 
 export interface Issue {

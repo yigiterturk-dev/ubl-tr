@@ -62,4 +62,21 @@ export const scenarios: Record<string, InvoiceInput> = {
     issueDate: "2026-11-15", issueTime: "15:45:00", currency: "USD", exchangeRate: "34.8765", supplier, customer: company,
     lines: [{ name: "SaaS abonelik (aylık)", quantity: 12, unitCode: "MON", unitPrice: "49.99", vatRate: 20 }],
   },
+  "otv-arac": {
+    profile: "TICARIFATURA", type: "SATIS", id: "ABC2026000000007", uuid: "5C1E7A2B-3D4F-4A6B-8C9D-0E1F2A3B4C5D",
+    issueDate: "2026-11-15", issueTime: "16:00:00", supplier, customer: company,
+    lines: [
+      // ÖTV II (motorlu taşıt), nispi: KDV matrahı = net + ÖTV
+      { name: "Binek otomobil", quantity: 1, unitPrice: "1000000.00", vatRate: 20, excise: { code: "9077", percent: 80 } },
+    ],
+  },
+  "otv-akaryakit": {
+    profile: "TEMELFATURA", type: "SATIS", id: "ABC2026000000008", uuid: "6D2F8B3C-4E5A-4B7C-9DAE-1F2A3B4C5D6E",
+    issueDate: "2026-11-15", issueTime: "16:30:00", supplier, customer: company,
+    lines: [
+      // ÖTV I (akaryakıt), maktu: satırın toplam ÖTV tutarı verilir
+      { name: "Motorin", quantity: "100", unitCode: "LTR", unitPrice: "20.00", vatRate: 20, excise: { code: "0071", amount: "1500.00" } },
+      { name: "Yıkama hizmeti", quantity: 1, unitPrice: "200", vatRate: 20 },
+    ],
+  },
 };

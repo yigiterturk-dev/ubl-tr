@@ -67,3 +67,10 @@ test("amounts that are not numbers", () => {
   assert.deepEqual(errors({ ...base, lines: [{ name: "x", quantity: "1,5", unitPrice: 1, vatRate: 20 }] }), ["lines[0].quantity"]);
   assert.deepEqual(errors({ ...base, lines: [{ name: "x", quantity: 0, unitPrice: 1, vatRate: 20 }] }), ["lines[0].quantity"]);
 });
+
+test("ÖTV code and amount are checked", () => {
+  const line = base.lines[0];
+  assert.deepEqual(errors({ ...base, lines: [{ ...line, excise: { code: "0015" as never, percent: 10 } }] }), ["lines[0].excise.code"]);
+  assert.deepEqual(errors({ ...base, lines: [{ ...line, excise: { code: "0071", amount: -5 } }] }), ["lines[0].excise.amount"]);
+  assert.deepEqual(errors({ ...base, lines: [{ ...line, excise: { code: "9077", percent: 45 } }] }), []);
+});
