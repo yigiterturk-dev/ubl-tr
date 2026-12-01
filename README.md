@@ -1,6 +1,6 @@
 # ubl-tr
 
-**e-Fatura ve e-Arşiv için UBL-TR 1.2 XML üretici ve doğrulayıcı.** TypeScript, bağımlılıksız.
+**e-Fatura, e-Arşiv ve e-İrsaliye için UBL-TR 1.2 XML üretici, okuyucu ve doğrulayıcı.** TypeScript, tek bağımlılık (fast-xml-parser).
 
 Fatura bilgisini nesne olarak verirsiniz. KDV, iskonto, tevkifat ve istisna hesabını paket yapar, GİB kurallarına göre kontrol eder ve entegratörünüze gönderilmeye hazır XML'i üretir. Örneklerdeki her fatura, CI'da **GİB'in kendi XSD ve Şematron dosyalarından** geçirilir.
 
@@ -54,11 +54,13 @@ Türkiye'de fatura kesen her yazılım bu XML'i üretmek zorunda. Çoğu ekip bu
 |---|---|
 | Profiller | `TEMELFATURA`, `TICARIFATURA`, `EARSIVFATURA` ve GİB listesindeki diğerleri (`codes.PROFILES`) |
 | Tipler | `SATIS`, `IADE`, `TEVKIFAT`, `ISTISNA`, … (`codes.INVOICE_TYPES`) |
-| Hesap | Satır iskontosu (yüzde veya tutar), çoklu KDV oranı, tevkifat, istisna, döviz + kur |
+| Hesap | Satır iskontosu (yüzde veya tutar), çoklu KDV oranı, tevkifat, istisna, ÖTV (nispi veya maktu; KDV matrahına eklenir), döviz + kur |
+| e-İrsaliye | `TEMELIRSALIYE`, `SEVK` ve `MATBUDAN`; şoför + plaka veya taşıyıcı firma, teslim adresi |
+| Okuma | Fatura XML'ini nesneye geri çevirir ve belgede yazan toplamları verir (`fromXML`) |
 | Taraflar | VKN'li şirket (unvan) veya TCKN'li kişi (`cac:Person`) |
 | Doğrulama | Fatura no biçimi, ETTN, tarih (ileri tarih yasak), VKN/TCKN kontrol hanesi, birim/para/istisna/tevkifat kodları, tip–profil uyumu, iade referansı |
 
-**Henüz yok** (katkıya açık): ÖTV ve diğer vergiler (yalnız KDV yazılıyor), belge geneli iskonto/artırım, e-Arşiv gönderim şekli (`ELEKTRONIK`/`KAGIT`) bilgisi, e-İrsaliye, ihracat (`IHRACAT` profilinin gümrük alanları), XML'den nesneye okuma.
+**Henüz yok** (katkıya açık): KDV ve ÖTV dışındaki vergiler (ÖİV, konaklama vergisi…), belge geneli iskonto/artırım, e-Arşiv gönderim şekli (`ELEKTRONIK`/`KAGIT`) bilgisi, ihracat (`IHRACAT` profilinin gümrük alanları), HKS ve İDİS irsaliyeleri, irsaliye yanıtı, irsaliyeyi XML'den okuma.
 
 ## Ne yapmaz
 
@@ -76,6 +78,28 @@ UBL-TR 1.2 fatura XML'i üretir. `validate` hata bulursa `InvoiceValidationError
 ### `totals(input): Totals`
 Satır ve fatura toplamlarını, KDV ve tevkifat dökümünü iki haneli metin olarak verir. Ekranda veya PDF'te göstermek için kullanabilirsiniz.
 
+### `fromXML(xml): { input, declared }`
+UBL-TR fatura XML'ini `toXML`'in aldığı biçime geri çevirir. `declared` belgede yazan toplamlardır (`payable`, `taxInclusive`, `tax`, `withholding`…). Gelen bir faturanın hesabını kontrol etmek için `totals(input)` ile karşılaştırın:
+
+```ts
+const { input, declared } = fromXML(xml);
+if (declared.payable !== totals(input).payable) console.warn("Ödenecek tutar satırlarla tutmuyor");
+```
+
+### `despatchToXML(input): string` / `validateDespatch(input)`
+e-İrsaliye (DespatchAdvice) üretir. GİB kuralları: şoför ya da taşıyıcı firmadan en az biri, şoför varsa plaka, teslim adresinde geçerli posta kodu, `MATBUDAN` ise matbu irsaliyenin numarası ve tarihi.
+
+```ts
+despatchToXML({
+  id: "IRS2026000000001",
+  issueDate: "2026-11-15", issueTime: "08:30:00",
+  supplier, customer,           // customer.address.postalZone zorunlu (ya da deliveryAddress verin)
+  plate: "34ABC123",
+  drivers: [{ firstName: "Mehmet", lastName: "Kaya", tckn: "11111111110" }],
+  lines: [{ name: "Kablo", quantity: "25.5", unitCode: "MTR" }],
+});
+```
+
 ### `codes`
 GİB kod listeleri: `PROFILES`, `INVOICE_TYPES`, `UNIT_CODES`, `CURRENCIES`, `EXEMPTION_CODES`, `WITHHOLDING_CODES`, `WITHHOLDING_PERCENTS`, …
 
@@ -87,12 +111,13 @@ Tüm alanlar [`src/types.ts`](src/types.ts) dosyasında açıklamalı olarak lis
 - `unitCode`: varsayılan `C62` (adet). Diğer örnekler: `KGM` kg, `LTR` litre, `MTR` metre, `HUR` saat, `MON` ay.
 - `exemption`: KDV'si 0 olan satırda zorunlu, örneğin `{ code: "335", reason: "KDV 13/n Basılı Kitap ve Süreli Yayınların Teslimleri" }`.
 - `withholding`: `{ code: "602" }`. Kodun tek bir izinli oranı varsa oran otomatik doldurulur.
+- `excise` (ÖTV): oranlı ise `{ code: "9077", percent: 80 }`, maktu ise satırın toplam ÖTV'si `{ code: "0071", amount: "1500.00" }`. Kodlar: `0071` I. liste, `9077` II. liste, `0073` III. liste, `0074` IV. liste, `0075`–`0077` III-A/B/C. ÖTV, KDV matrahına eklenir (KDVK m.24/c).
 
 Toplamlar Türkiye'deki yaygın uygulamaya göre yazılır: `LineExtensionAmount` iskonto öncesi mal/hizmet toplamı, `AllowanceTotalAmount` toplam iskonto, `TaxExclusiveAmount` matrah, `PayableAmount` ise vergiler dahil tutardan tevkifatın düşülmüş hali.
 
 ## GİB uyum testi
 
-[`examples/scenarios.ts`](examples/scenarios.ts) dosyasındaki faturalar (temel satış, tevkifat, istisna, iade, bireysel e-Arşiv, döviz) her push'ta XML'e çevrilir. Ardından GİB'in resmi paketlerindeki XSD ve Şematron ile doğrulanır:
+[`examples/scenarios.ts`](examples/scenarios.ts) dosyasındaki faturalar (temel satış, tevkifat, istisna, iade, bireysel e-Arşiv, döviz, ÖTV'li araç ve akaryakıt) ve [`examples/despatch.ts`](examples/despatch.ts) dosyasındaki irsaliyeler her push'ta XML'e çevrilir. Ardından GİB'in resmi paketlerindeki XSD ve Şematron ile doğrulanır:
 
 ```bash
 pip install -r conformance/requirements.txt
@@ -105,7 +130,7 @@ GİB dosyaları bu depoda bulunmaz; `fetch.py` onları GİB'in sitesinden indiri
 
 ## English
 
-`ubl-tr` builds and validates **UBL-TR 1.2** invoices for Turkey's e-Fatura / e-Arşiv systems. It computes VAT, discounts, withholding (tevkifat) and exemptions with exact decimal arithmetic and checks the input against GİB's rules and code lists. It outputs unsigned XML for your e-invoice integrator to sign and send. The example invoices are validated in CI against GİB's official XSD and Schematron. Zero runtime dependencies, Node 18+.
+`ubl-tr` builds and validates **UBL-TR 1.2** invoices for Turkey's e-Fatura / e-Arşiv systems. It computes VAT, discounts, withholding (tevkifat) and exemptions with exact decimal arithmetic and checks the input against GİB's rules and code lists. It also handles ÖTV (excise), builds e-İrsaliye despatch notes, and parses invoice XML back into objects. It outputs unsigned XML for your e-invoice integrator to sign and send. The example documents are validated in CI against GİB's official XSD and Schematron. One runtime dependency (fast-xml-parser), Node 18+.
 
 ## Lisans
 

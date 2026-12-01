@@ -1,7 +1,7 @@
 {
   "name": "ubl-tr",
-  "version": "0.1.0",
-  "description": "UBL-TR 1.2 e-Fatura / e-Arşiv XML üretici ve doğrulayıcı. Typed builder and validator for Turkish e-invoices, checked against GİB's own XSD and Schematron.",
+  "version": "0.2.0",
+  "description": "UBL-TR 1.2 e-Fatura / e-Arşiv / e-İrsaliye XML üretici, okuyucu ve doğrulayıcı. Typed builder and validator for Turkish e-invoices, checked against GİB's own XSD and Schematron.",
   "type": "module",
   "exports": {
     ".": {
@@ -37,7 +37,9 @@
     "turkey",
     "e-invoice",
     "kdv",
-    "tevkifat"
+    "tevkifat",
+    "e-irsaliye",
+    "otv"
   ],
   "license": "MIT",
   "devDependencies": {

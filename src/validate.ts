@@ -161,7 +161,7 @@ export function validate(input: InvoiceInput): Issue[] {
   return issues;
 }
 
-function party(path: string, p: Party | undefined, err: (p: string, m: string) => void, warn: (p: string, m: string) => void) {
+export function party(path: string, p: Party | undefined, err: (p: string, m: string) => void, warn: (p: string, m: string) => void) {
   if (!p) return err(path, "Taraf bilgisi eksik.");
   if (!!p.vkn === !!p.tckn) err(path, "vkn veya tckn'den tam olarak biri verilmeli.");
   if (p.vkn !== undefined) {

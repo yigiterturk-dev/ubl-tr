@@ -14,12 +14,12 @@ export class InvoiceValidationError extends Error {
   }
 }
 
-type Node = string | false | undefined | null | Node[];
+export type Node = string | false | undefined | null | Node[];
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function el(name: string, attrs: Record<string, string | undefined> | null, ...children: Node[]): string {
+export function el(name: string, attrs: Record<string, string | undefined> | null, ...children: Node[]): string {
   const a = Object.entries(attrs ?? {})
     .filter(([, v]) => v !== undefined)
     .map(([k, v]) => ` ${k}="${esc(v!)}"`)
@@ -28,7 +28,7 @@ function el(name: string, attrs: Record<string, string | undefined> | null, ...c
   return `<${name}${a}>${inner}</${name}>`;
 }
 /** Text element; skipped when value is empty. */
-const t = (name: string, value: string | undefined, attrs?: Record<string, string | undefined>) =>
+export const t = (name: string, value: string | undefined, attrs?: Record<string, string | undefined>) =>
   value === undefined || value === "" ? undefined : el(name, attrs ?? null, esc(value));
 
 /**
@@ -168,7 +168,7 @@ function withholdingTotal(groups: Calc["withholdingGroups"], amt: (n: string, v:
 }
 
 // cac:Signature names who signs (the supplier); the XAdES signature itself goes into UBLExtensions.
-function signature(p: Party) {
+export function signature(p: Party) {
   const a = p.address;
   return el("cac:Signature", null,
     t("cbc:ID", p.vkn ?? p.tckn, { schemeID: "VKN_TCKN" }),
@@ -187,9 +187,14 @@ function signature(p: Party) {
   );
 }
 
-function party(p: Party) {
+export function party(p: Party) {
+  return el("cac:Party", null, partyContent(p));
+}
+
+/** Children of a PartyType element (cac:Party, cac:CarrierParty…). */
+export function partyContent(p: Party): Node[] {
   const a = p.address;
-  return el("cac:Party", null,
+  return [
     t("cbc:WebsiteURI", p.website),
     el("cac:PartyIdentification", null, p.vkn ? t("cbc:ID", p.vkn, { schemeID: "VKN" }) : t("cbc:ID", p.tckn, { schemeID: "TCKN" })),
     p.vkn && el("cac:PartyName", null, t("cbc:Name", p.name)),
@@ -204,5 +209,5 @@ function party(p: Party) {
     p.taxOffice && el("cac:PartyTaxScheme", null, el("cac:TaxScheme", null, t("cbc:Name", p.taxOffice))),
     (p.phone || p.email) && el("cac:Contact", null, t("cbc:Telephone", p.phone), t("cbc:ElectronicMail", p.email)),
     p.tckn && el("cac:Person", null, t("cbc:FirstName", p.firstName), t("cbc:FamilyName", p.lastName)),
-  );
+  ];
 }

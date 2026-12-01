@@ -1,4 +1,4 @@
-"""Validates invoice XML files against GİB's own UBL-TR XSD and Schematron.
+"""Validates invoice and despatch (e-İrsaliye) XML files against GİB's own UBL-TR XSD and Schematron.
 
 Usage: python conformance/check.py <gib-dir> <file.xml>...
 Exits 1 if any file fails. e-Arşiv files (ProfileID EARSIVFATURA) run with type=earchive, as GİB instructs.
@@ -15,7 +15,8 @@ CBC = "{urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2}"
 def main() -> int:
     gib, files = sys.argv[1], sys.argv[2:]
     schematron = os.path.join(gib, "efatura/e-FaturaPaketi/schematron/UBL-TR_Main_Schematron.xml")
-    xsd = etree.XMLSchema(etree.parse(os.path.join(gib, "ubltr/UBLTR_1.2.1_Paketi/xsdrt/maindoc/UBL-Invoice-2.1.xsd")))
+    maindoc = os.path.join(gib, "ubltr/UBLTR_1.2.1_Paketi/xsdrt/maindoc")
+    xsds = {name: etree.XMLSchema(etree.parse(os.path.join(maindoc, f"UBL-{name}-2.1.xsd"))) for name in ("Invoice", "DespatchAdvice")}
     failed = 0
     with PySaxonProcessor(license=False) as proc:
         xslt = proc.new_xslt30_processor()
@@ -36,6 +37,7 @@ def main() -> int:
             for ec in doc.iter("{urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2}ExtensionContent"):
                 if len(ec) == 0:
                     etree.SubElement(ec, "{urn:ubl-tr:conformance}UnsignedPlaceholder")
+            xsd = xsds[etree.QName(doc.getroot()).localname]
             if not xsd.validate(doc):
                 problems += [f"XSD: {e.message}" for e in xsd.error_log]
             earchive = doc.findtext(f"{CBC}ProfileID") == "EARSIVFATURA"
